@@ -315,6 +315,10 @@ class Engine(threading.Thread):
             self._unknown_quota_polls = 0
 
         self.phase = plan["phase"]
+        if state == C.ST_RUNNING:
+            hw_wake.hold_running_wake_lock()
+        else:
+            hw_wake.release_running_wake_lock()
         self._publish(snap, state)
 
         self.log.write("info", "poll", state=state, phase=plan["phase"],

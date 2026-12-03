@@ -79,6 +79,27 @@ def poke_awake(reset_input: bool = False):
             pass
 
 
+_running_lock_held = False
+
+
+def hold_running_wake_lock():
+    """Keeps system and display awake while ChatGPT is actively generating."""
+    global _running_lock_held
+    _running_lock_held = True
+    try:
+        _kernel32.SetThreadExecutionState(0x80000003)
+    except Exception:
+        pass
+
+
+def release_running_wake_lock():
+    """Releases the running-state wake lock only if it was held."""
+    global _running_lock_held
+    if _running_lock_held:
+        _running_lock_held = False
+        release_wake_lock()
+
+
 def release_wake_lock():
     """Clears execution state wake lock so the PC is allowed to sleep when idle."""
     try:
@@ -334,7 +355,7 @@ def ensure_power_environment(log=None):
             "powercfg /change monitor-timeout-ac 2",
             "powercfg /change standby-timeout-ac 0",
             "powercfg /change monitor-timeout-dc 2",
-            "powercfg /change hibernate-timeout-dc 5",
+            "powercfg /change hibernate-timeout-dc 0",
             "powercfg /setactive SCHEME_CURRENT",
         ]
 
